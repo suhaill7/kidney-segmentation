@@ -30,10 +30,12 @@ OUT = ROOT / "outputs"
 SWEEP = {
     "log": {"t": [0.02, 0.05, 0.1, 0.2], "sigma": [2, 3, 4, 5, 6, 8], "gap_r": [0, 1, 2, 3, 4],
             "min_pct": [20, 30, 40, 50, 60, 70, 80],
-            "bone_pct": [98.0, 99.0, 99.5], "open_r": [0, 1, 2, 3], "close_r": [0, 2, 3, 5]},
+            "bone_pct": [98.0, 99.0, 99.5], "open_r": [0, 1, 2, 3], "close_r": [0, 2, 3, 5],
+            "zone_fit": [0.0, 0.5, 0.8]},     # last: everything above is tuned exactly as before
     "split_merge": {"split_std": [4.0, 6.0, 10.0], "merge_diff": [6.0, 10.0, 15.0, 20.0],
                     "min_size": [4, 8, 16], "min_pct": [20, 30, 40, 50, 60, 70, 80],
-                    "bone_pct": [98.0, 99.0, 99.5], "open_r": [0, 1, 2, 3], "close_r": [0, 2, 3, 5]},
+                    "bone_pct": [98.0, 99.0, 99.5], "open_r": [0, 1, 2, 3], "close_r": [0, 2, 3, 5],
+                    "zone_fit": [0.0, 0.5, 0.8]},
 }
 NAMES = {"log": "Laplacian of Gaussian", "split_merge": "Split-and-merge"}
 

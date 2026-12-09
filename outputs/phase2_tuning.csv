@@ -32,6 +32,9 @@ log,close_r,0.0,0.8115
 log,close_r,2.0,0.8165
 log,close_r,3.0,0.823
 log,close_r,5.0,0.8128
+log,zone_fit,0.0,0.823
+log,zone_fit,0.5,0.7442
+log,zone_fit,0.8,0.7158
 split_merge,split_std,4.0,0.6231
 split_merge,split_std,6.0,0.607
 split_merge,split_std,10.0,0.6393
@@ -60,3 +63,6 @@ split_merge,close_r,0.0,0.7444
 split_merge,close_r,2.0,0.7584
 split_merge,close_r,3.0,0.7612
 split_merge,close_r,5.0,0.754
+split_merge,zone_fit,0.0,0.7612
+split_merge,zone_fit,0.5,0.6496
+split_merge,zone_fit,0.8,0.6234

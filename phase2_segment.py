@@ -31,15 +31,18 @@ WINDOW = {"dx_min": 0.10, "dx_max": 0.42, "dy_min": -0.30, "dy_max": 0.15,
 # about a quarter of the body height to the side, roughly level with the vertebral body.
 KIDNEY_CENTRE = {"dx": 0.25, "dy": -0.05}
 POSITION_SPREAD = 0.12      # how quickly a blob's score drops with distance from KIDNEY_CENTRE
+MIN_INSIDE_ZONE = 0.8
 
 DEFAULTS = {
     "log": {"sigma": 3.0,        # Gaussian scale of the LoG; larger = fewer, smoother edges
             "t": 0.2,            # edge strength needed (fraction of the strongest crossing); higher = fewer edges
             "gap_r": 2,          # closing radius that joins broken edge contours
+            "zone_fit": 0.0,     # 0 = cut blobs at the kidney-zone border; 0.5 / 0.8 = keep whole blobs that are that much inside
             "min_pct": 50,       # enclosed region must be brighter (mean) than this percentile of the kidney zone
             "bone_pct": 99.0,    # grey levels above this body percentile count as bone
             "open_r": 2, "close_r": 3},
-    "split_merge": {"min_size": 8,      # smallest block the quadtree may split down to (pixels)
+    "split_merge": {"zone_fit": 0.0,    # see "log"
+                    "min_size": 8,      # smallest block the quadtree may split down to (pixels)
                     "split_std": 6.0,   # a block is split if its grey-level std is above this
                     "merge_diff": 10.0, # neighbouring regions merge if their mean grey levels differ less
                     "min_pct": 50, "bone_pct": 99.0, "open_r": 2, "close_r": 3},
@@ -178,7 +181,7 @@ def strong_edges(response, t):
     return strength >= t * strength.max()
 
 
-def segment_log(img, region, sigma=3.0, t=0.2, gap_r=2, min_pct=80, **_):
+def segment_log(img, region, sigma=3.0, t=0.2, gap_r=2, level=0.0, **_):
     """Edge-based segmentation: strong LoG zero-crossings -> close small gaps -> every region fully
     enclosed by edges, no bigger than a kidney, whose mean grey level is above the min_pct
     percentile of the body, is a candidate."""
@@ -191,8 +194,7 @@ def segment_log(img, region, sigma=3.0, t=0.2, gap_r=2, min_pct=80, **_):
         return np.zeros(img.shape, bool)
     size = np.bincount(enclosed.ravel())
     mean = np.bincount(enclosed.ravel(), weights=img.ravel().astype(np.float64)) / np.maximum(size, 1)
-    level = np.percentile(img[region], min_pct)      # percentile of the kidney zone
-    keep = (size <= WINDOW["area_max"]) & (mean > level)
+    keep = (size <= WINDOW["area_max"]) & (mean > level)   # level = min_pct percentile of the kidney zone
     keep[0] = False
     return ndi.binary_dilation(keep[enclosed], iterations=1) & region   # give back the edge pixel ring
 
@@ -248,12 +250,11 @@ def merge_regions(img, labels, merge_diff=10.0):
     return roots[labels], total, count
 
 
-def segment_split_merge(img, region, min_size=8, split_std=6.0, merge_diff=10.0, min_pct=60, **_):
+def segment_split_merge(img, region, min_size=8, split_std=6.0, merge_diff=10.0, level=0.0, **_):
     """Split-and-merge regions; candidates = merged regions whose mean grey level is above the
-    min_pct percentile of the body."""
+    level (min_pct percentile of the kidney zone)."""
     merged, total, count = merge_regions(img, quadtree_split(img, min_size, split_std), merge_diff)
     region_mean = total / np.maximum(count, 1)
-    level = np.percentile(img[region], min_pct)
     return (region_mean[merged] > level) & region
 
 
@@ -261,18 +262,37 @@ def segment_split_merge(img, region, min_size=8, split_std=6.0, merge_diff=10.0,
 METHODS = {"log": segment_log, "split_merge": segment_split_merge}
 
 
+def keep_inside_zone(mask, zone, min_fraction=MIN_INSIDE_ZONE):
+    """Keep whole blobs that lie mostly inside the kidney zone (never crop a blob to the zone)."""
+    parts = label(mask)
+    inside = np.bincount(parts.ravel(), weights=zone.ravel().astype(np.float64))
+    size = np.bincount(parts.ravel())
+    keep = inside >= min_fraction * np.maximum(size, 1)
+    keep[0] = False
+    return keep[parts]
+
+
 def segment(img, method, **params):
     """Phase 2 on one enhanced image. Returns (final mask, raw candidate mask, anatomy).
-    The search region is the body, minus bone, inside the anatomical kidney zone; brightness
-    levels (min_pct) are percentiles of that region, so they adapt to each patient's contrast."""
+    The brightness level (min_pct) is a percentile of the kidney zone, so it adapts to each
+    patient's contrast. How the zone is used is the tuned setting zone_fit:
+      0    -> the algorithm only sees the zone (blobs are cut at the zone border)
+      0.5+ -> the algorithm sees the whole body; whole blobs are kept only if at least that
+              fraction of them lies inside the zone (never cut)
+    Then the rule picks one blob per side."""
     p = {**DEFAULTS[method], **params}
     body = body_mask(img)
     a = anatomy(img, body, p["bone_pct"])
-    region = body & ~bone_mask(img, body, p["bone_pct"]) & kidney_zone(img.shape, a)
-    if not region.any():
+    tissue = body & ~bone_mask(img, body, p["bone_pct"])
+    zone = kidney_zone(img.shape, a)
+    if not (zone & tissue).any():
         empty = np.zeros(img.shape, bool)
         return empty, empty, a
-    raw = refine(METHODS[method](img, region, **p), p["open_r"], p["close_r"])
+    level = np.percentile(img[zone & tissue], p["min_pct"])
+    search = tissue & zone if p["zone_fit"] == 0 else tissue
+    raw = refine(METHODS[method](img, search, level=level, **p), p["open_r"], p["close_r"])
+    if p["zone_fit"] > 0:
+        raw = keep_inside_zone(raw, zone, p["zone_fit"])
     return rule_filter(raw, a), raw, a
 
 

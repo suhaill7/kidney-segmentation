@@ -55,7 +55,6 @@ Put your downloaded `dataset/` folder (from kidney2-data) inside this folder, or
 
 ```bash
 python run_all.py            # Phases 1-3, a few minutes
-python kidney2_app.py        # prototype: pick a test image -> original, enhanced, mask, overlay, Dice, prediction
 ```
 
 ## Outputs (`outputs/`)
@@ -75,12 +74,12 @@ python kidney2_app.py        # prototype: pick a test image -> original, enhance
 | `masks/`, `overlays/` | Black/white mask and overlay for every image |
 | `phase3_features.csv` / `.xlsx` | One row per image, 19 features, Kidney and Tumor columns, 15 all-zero rows |
 | `phase3_confusion_kidney.png`, `..._tumor.png`, `metrics.json` | Classifier results |
-| `settings.json`, `phase3_svm_models.joblib` | What the prototype loads |
+| `settings.json`, `phase3_svm_models.joblib` | Final settings and classifiers, loaded by `predict.py` |
 
-## For the group prototype
+## For the group prototype (no GUI in this repo)
 
 ```python
-from kidney2_app import process_image
+from predict import process_image
 r = process_image("dataset/test/images/case_00003_z086.png")
 r["mask"], r["overlay"], r["dice"], r["prediction"]
 ```

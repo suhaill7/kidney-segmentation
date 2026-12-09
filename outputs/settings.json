@@ -5,6 +5,7 @@
     "sigma": 5,
     "t": 0.02,
     "gap_r": 4,
+    "zone_fit": 0.0,
     "min_pct": 70,
     "bone_pct": 99.0,
     "open_r": 0,
