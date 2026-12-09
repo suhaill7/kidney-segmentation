@@ -1,0 +1,13 @@
+{
+  "enhancement": "bilateral",
+  "segmentation": "log",
+  "params": {
+    "sigma": 5,
+    "t": 0.02,
+    "gap_r": 4,
+    "min_pct": 70,
+    "bone_pct": 99.0,
+    "open_r": 0,
+    "close_r": 3
+  }
+}
