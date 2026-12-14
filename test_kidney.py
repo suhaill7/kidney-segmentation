@@ -58,10 +58,17 @@ def test_small_hole_fill_does_not_fill_abdomen():
     assert p2.fill_small_holes(ring).sum() == ring.sum()
 
 
-def test_features_and_zero_rows():
+def test_shared_phase3_columns():
+    import phase3_classify as p3
     img, kidneys = fake_slice()
-    f = p3.extract(img, kidneys)
-    assert len(f) == len(p3.FEATURES) >= 10 and all(np.isfinite(f))
-    assert p3.extract(img, np.zeros_like(kidneys)) == [0.0] * len(p3.FEATURES)
+    row = p3.make_row(3, 86, img, kidneys, 1, 0)
+    assert list(row)[:6] == ["member", "organ", "case", "slice", "has_kidney", "has_tumor"]
+    assert len(p3.FEATURES) == 30 and len([c for c in p3.FEATURES if c[-1].isdigit()]) == 20
+    assert all(np.isfinite(row[c]) for c in p3.FEATURES)
+    # two identical kidneys -> the average equals one kidney measured on its own
+    one = np.zeros_like(kidneys)
+    one[:, :256] = kidneys[:, :256]
+    assert abs(row["area"] - p3.make_row(3, 86, img, one, 1, 0)["area"]) < 1e-6
+    assert p3.extract(img, np.zeros_like(kidneys)) == [0.0] * 30
     zeros = p3.zero_rows()
-    assert 10 <= len(zeros) <= 20 and all(r["Kidney"] == 0 and r["Tumor"] == 0 for r in zeros)
+    assert 10 <= len(zeros) <= 20 and all(z["has_kidney"] == 0 and z["area"] == 0 for z in zeros)

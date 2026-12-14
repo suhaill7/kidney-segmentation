@@ -104,8 +104,8 @@
     }
   ],
   "phase3": {
-    "Kidney": {
-      "target": "Kidney",
+    "has_kidney": {
+      "target": "has_kidney",
       "accuracy": 1.0,
       "recall": 1.0,
       "specificity": 1.0,
@@ -129,8 +129,8 @@
       "n_train": 52,
       "n_test": 13
     },
-    "Tumor": {
-      "target": "Tumor",
+    "has_tumor": {
+      "target": "has_tumor",
       "accuracy": 0.6153846153846154,
       "recall": 0.0,
       "specificity": 1.0,

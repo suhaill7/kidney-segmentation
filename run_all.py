@@ -5,7 +5,7 @@ Run (after get_my_images.py):   python run_all.py
   Phase 1: 6 algorithms on every ORIGINAL image -> mean PSNR / CNR table -> best algorithm chosen
   Phase 2: LoG and split-and-merge on the best enhanced image; settings tuned on the 40 TRAINING
            images (by Dice); Dice + IoU reported for train, test and all 50; B/W masks + overlays
-  Phase 3: one feature row per image + 15 all-zero rows -> CSV; SVM for Kidney and Tumor columns
+  Phase 3: group's shared columns, one row per image + 15 all-zero rows -> CSV; SVM for has_kidney / has_tumor
 """
 import json
 
@@ -294,18 +294,17 @@ def phase2(images):
 
 # ---------------------------------------------------------------- Phase 3
 def phase3(images):
-    rows = [{"image_id": im["id"], "case": im["case"], "split": im["split"],
-             **dict(zip(p3.FEATURES, p3.extract(im["original"], im["final"]))),
-             "Kidney": im["Kidney"], "Tumor": im["Tumor"]} for im in images]
-    table = pd.DataFrame(rows + p3.zero_rows())
-    out_cols = ["image_id", "split"] + p3.FEATURES + ["Kidney", "Tumor"]
-    table[out_cols].round(5).to_csv(OUT / "phase3_features.csv", index=False)
+    """Shared group columns: one row per image made by p3.make_row(), plus 15 all-zero rows."""
+    rows = [p3.make_row(im["case"], int(im["id"].split("_z")[1]), im["original"], im["final"],
+                        im["Kidney"], im["Tumor"], split=im["split"], image_id=im["id"]) for im in images]
+    table = pd.DataFrame(rows + p3.zero_rows())[p3.COLUMNS]
+    table.round(5).to_csv(OUT / "phase3_features.csv", index=False)
     try:
-        table[out_cols].round(5).to_excel(OUT / "phase3_features.xlsx", index=False)
+        table.round(5).to_excel(OUT / "phase3_features.xlsx", index=False)
     except ImportError:
         print("  (install openpyxl to also get phase3_features.xlsx)")
     results, models = {}, {}
-    for target in ("Kidney", "Tumor"):
+    for target in p3.LABEL_COLUMNS:
         model, pred, metrics = p3.train_and_test(table, target)
         results[target], models[target] = metrics, model
         print(f"  {target}: accuracy {metrics['accuracy']:.3f}  recall {metrics['recall']:.3f}  "
@@ -322,7 +321,7 @@ def phase3(images):
         ax.set_ylabel("ground truth")
         ax.set_title(f"SVM: {target} (test rows)")
         fig.tight_layout()
-        fig.savefig(OUT / f"phase3_confusion_{target.lower()}.png", dpi=110)
+        fig.savefig(OUT / f"phase3_confusion_{target}.png", dpi=110)
         plt.close(fig)
     joblib.dump(models, OUT / "phase3_svm_models.joblib")
     return results
