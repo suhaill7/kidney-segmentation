@@ -299,10 +299,6 @@ def phase3(images):
                         im["Kidney"], im["Tumor"], split=im["split"], image_id=im["id"]) for im in images]
     table = pd.DataFrame(rows + p3.zero_rows())[p3.COLUMNS]
     table.round(5).to_csv(OUT / "phase3_features.csv", index=False)
-    try:
-        table.round(5).to_excel(OUT / "phase3_features.xlsx", index=False)
-    except ImportError:
-        print("  (install openpyxl to also get phase3_features.xlsx)")
     results, models = {}, {}
     for target in p3.LABEL_COLUMNS:
         model, pred, metrics = p3.train_and_test(table, target)
