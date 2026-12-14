@@ -1,6 +1,6 @@
 """Download Suhail's (Kidney 2) 50 KiTS23 images and save them as plain grey-scale PNGs.
 
-Run:  python get_my_images.py          (needs suhail_kidney2_images.csv in the same folder)
+Run:  python get_my_images.py          (needs suhail_kidney_images.csv in the same folder)
 
 What it does, per case in the CSV (13 cases):
   1. fetches that case's segmentation.nii.gz from the official KiTS23 GitHub repo (sparse checkout,
@@ -33,7 +33,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
-SELECTION = ROOT / "suhail_kidney2_images.csv"
+SELECTION = ROOT / "suhail_kidney_images.csv"
 OUT = ROOT / "dataset"
 TMP = ROOT / "_kits23_tmp"
 IMG_URL = "https://huggingface.co/datasets/neheller/KiTS-Challenge-Imaging/resolve/main/images/case_{:05d}.nii.gz"

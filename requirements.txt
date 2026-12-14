@@ -8,3 +8,5 @@ nibabel
 pandas
 joblib
 pytest
+pillow
+openpyxl
