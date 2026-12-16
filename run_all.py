@@ -320,7 +320,16 @@ def phase3(images):
         fig.savefig(OUT / f"phase3_confusion_{target}.png", dpi=110)
         plt.close(fig)
     joblib.dump(models, OUT / "phase3_svm_models.joblib")
+    save_phase3_metrics(results)
     return results
+
+
+def save_phase3_metrics(results):
+    """Classifier results as a CSV (one row per label), next to phase2_dice_iou.csv."""
+    cols = ["target", "accuracy", "recall", "specificity", "precision", "f1", "cv_accuracy", "n_train", "n_test"]
+    rows = [{c: m[c] for c in cols} | {"best_C": m["best_params"]["C"], "best_gamma": m["best_params"]["gamma"]}
+            for m in results.values()]
+    pd.DataFrame(rows).round(4).to_csv(OUT / "phase3_metrics.csv", index=False)
 
 
 def main():
