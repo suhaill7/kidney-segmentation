@@ -2,10 +2,12 @@
 
 Run (after get_my_images.py):   python run_all.py
 
-  Phase 1: 6 algorithms on every ORIGINAL image -> mean PSNR / CNR table -> best algorithm chosen
+  Phase 1: 6 algorithms on every ORIGINAL image -> mean PSNR / CNR over the 40 TRAINING images
+           -> best algorithm chosen (test images are only enhanced, never used to choose)
   Phase 2: LoG and split-and-merge on the best enhanced image; settings tuned on the 40 TRAINING
-           images (by Dice); Dice + IoU reported for train, test and all 50; B/W masks + overlays
-  Phase 3: group's shared columns, one row per image + 15 all-zero rows -> CSV; SVM for has_kidney / has_tumor
+           images (by Dice); Dice + IoU reported for train and test separately; B/W masks + overlays
+  Phase 3: group's shared columns, one row per image + 15 all-zero rows -> CSV; SVM for has_kidney / has_tumor,
+           plus the lab's 9-classifier comparison on the same training / test split
 """
 import json
 
@@ -70,7 +72,10 @@ def phase1(images):
             im["enh"][name] = out
             rows.append({"algorithm": name, "psnr": p1.psnr(im["original"], out), "cnr": p1.cnr(out, im["kidney"], ring)})
         rows.append({"algorithm": "original", "psnr": np.nan, "cnr": p1.cnr(im["original"], im["kidney"], ring)})
+        for row in rows[-len(p1.ALGORITHMS) - 1:]:
+            row["split"] = im["split"]
     per_image = pd.DataFrame(rows)
+    per_image = per_image[per_image["split"] == "train"]        # choose the winner on TRAINING images only
     table = per_image[per_image["algorithm"] != "original"].groupby("algorithm")[["psnr", "cnr"]].mean()
     table = table.loc[list(p1.ALGORITHMS)]
     best, ranks = p1.choose_best(table)
@@ -266,7 +271,6 @@ def phase2(images):
     per_image.round(4).to_csv(OUT / "phase2_per_image.csv", index=False)
     cols = [c for c in per_image.columns if c.startswith(("dice", "iou"))]
     summary = per_image.groupby("split")[cols].mean()
-    summary.loc["all 50"] = per_image[cols].mean()
     summary = summary.round(4)
     summary.to_csv(OUT / "phase2_dice_iou.csv")
     print(summary.to_string())
@@ -321,15 +325,76 @@ def phase3(images):
         plt.close(fig)
     joblib.dump(models, OUT / "phase3_svm_models.joblib")
     save_phase3_metrics(results)
+    save_feature_importance(table, models)
+    compare_classifiers(table)
     return results
+
+
+def compare_classifiers(table):
+    """Lab practical comparison: the same 9 classical classifiers, same 52 training / 13 test rows.
+    The tuned SVM above stays the main model; this table is for the report."""
+    rows = []
+    for target in p3.LABEL_COLUMNS:
+        for r in p3.compare_classifiers(table, target):
+            rows.append(r)
+            print(f"    {target:10s} {r['model']:24s} CV {r['cv_accuracy']:.3f}  test acc {r['accuracy']:.3f}  F1 {r['f1']:.3f}")
+    comp = pd.DataFrame(rows).round(4)
+    comp.to_csv(OUT / "phase3_classifier_comparison.csv", index=False)
+
+    metrics = ["cv_accuracy", "accuracy", "precision", "recall", "f1"]
+    fig, axes = plt.subplots(len(p3.LABEL_COLUMNS), 1, figsize=(13, 5 * len(p3.LABEL_COLUMNS)))
+    for ax, target in zip(np.atleast_1d(axes), p3.LABEL_COLUMNS):
+        part = comp[comp["target"] == target].set_index("model")[metrics]
+        part.plot.bar(ax=ax, width=0.8)
+        ax.set_ylim(0, 1.05)
+        ax.set_ylabel("score")
+        ax.set_xlabel("")
+        ax.set_title(f"{target}: 9 classifiers (CV = 5-fold on training rows, others = 13 test rows)")
+        ax.tick_params(axis="x", rotation=30)
+        ax.legend(ncol=5, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.28))
+    fig.tight_layout()
+    fig.savefig(OUT / "phase3_classifier_comparison.png", dpi=110)
+    plt.close(fig)
 
 
 def save_phase3_metrics(results):
     """Classifier results as a CSV (one row per label), next to phase2_dice_iou.csv."""
     cols = ["target", "accuracy", "recall", "specificity", "precision", "f1", "cv_accuracy", "n_train", "n_test"]
-    rows = [{c: m[c] for c in cols} | {"best_C": m["best_params"]["C"], "best_gamma": m["best_params"]["gamma"]}
-            for m in results.values()]
+    rows = []
+    for m in results.values():
+        (tn, fp), (fn, tp) = m["confusion_matrix"]
+        rows.append({c: m[c] for c in cols} | {"TN": tn, "FP": fp, "FN": fn, "TP": tp,   # confusion matrix counts (test rows)
+                                               "best_C": m["best_params"]["C"], "best_gamma": m["best_params"]["gamma"]})
     pd.DataFrame(rows).round(4).to_csv(OUT / "phase3_metrics.csv", index=False)
+
+
+def save_feature_importance(table, models, top=15):
+    """Permutation importance for each SVM -> phase3_feature_importance.csv + has_tumor bar chart.
+    Training rows (52) are used for the ranking; the 13 test rows are too few to rank 30 features,
+    so their values are saved in the CSV only."""
+    rows = []
+    for target, model in models.items():
+        train_imp = p3.feature_importance(model, table, target, "train")
+        test_imp = p3.feature_importance(model, table, target, "test")
+        for f in p3.FEATURES:
+            rows.append({"target": target, "feature": f,
+                         "train_mean": train_imp[f][0], "train_std": train_imp[f][1],
+                         "test_mean": test_imp[f][0], "test_std": test_imp[f][1]})
+    imp = pd.DataFrame(rows).sort_values(["target", "train_mean"], ascending=[True, False])
+    imp.round(4).to_csv(OUT / "phase3_feature_importance.csv", index=False)
+
+    # has_kidney: every "no" row is the all-zero row, so any one of the other 29 features still
+    # separates them and shuffling a single feature never lowers accuracy (all importances = 0).
+    # The chart therefore shows has_tumor only; has_kidney's zeros are kept in the CSV.
+    part = imp[imp["target"] == "has_tumor"].head(top)[::-1]
+    fig, ax = plt.subplots(figsize=(7, 6))
+    ax.barh(part["feature"], part["train_mean"], xerr=part["train_std"], color="#4C78A8", capsize=2)
+    ax.axvline(0, color="grey", lw=0.8)
+    ax.set_xlabel("drop in accuracy when the feature is shuffled (training rows, 30 repeats)")
+    ax.set_title(f"has_tumor SVM: top {top} of {len(p3.FEATURES)} features (permutation importance)")
+    fig.tight_layout()
+    fig.savefig(OUT / "phase3_feature_importance.png", dpi=110)
+    plt.close(fig)
 
 
 def main():
@@ -337,7 +402,7 @@ def main():
     images = load_images()
     n_train = sum(im["split"] == "train" for im in images)
     print(f"{len(images)} images: {n_train} train, {len(images) - n_train} test")
-    print("Phase 1: six algorithms on the original image")
+    print("Phase 1: six algorithms on the original image (averages over the 40 training images)")
     p1_table, best, cnr_original = phase1(images)
     print("Phase 2: tuning on the 40 training images, then Dice / IoU")
     chosen, summary, final = phase2(images)
@@ -349,9 +414,9 @@ def main():
     (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2, default=float))
     (OUT / "settings.json").write_text(json.dumps({"enhancement": best, "segmentation": final,
                                                    "params": chosen[final]}, indent=2, default=float))
-    t = summary.loc["test"]
-    print(f"\nFINAL ({NAMES[final]}): test Dice {t[f'dice_{final}']:.3f}, test IoU {t[f'iou_{final}']:.3f}"
-          f"  | all 50: Dice {summary.loc['all 50', f'dice_{final}']:.3f}, IoU {summary.loc['all 50', f'iou_{final}']:.3f}")
+    tr, t = summary.loc["train"], summary.loc["test"]
+    print(f"\nFINAL ({NAMES[final]}): training Dice {tr[f'dice_{final}']:.3f} (IoU {tr[f'iou_{final}']:.3f})"
+          f"  | test Dice {t[f'dice_{final}']:.3f} (IoU {t[f'iou_{final}']:.3f})")
     print(f"Everything is in {OUT}")
 
 

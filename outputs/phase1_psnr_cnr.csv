@@ -1,7 +1,7 @@
 algorithm,psnr,cnr,category,rank_psnr,rank_cnr,rank_sum
-bilateral,35.865,3.128,spatial,1,1,2
-gaussian,30.325,3.091,spatial,3,2,5
-he,15.683,2.156,histogram,6,6,12
-clahe,21.744,2.694,histogram,5,4,9
-butterworth,26.115,2.908,frequency,4,3,7
-gaussian_hpf,32.813,2.574,frequency,2,5,7
+bilateral,35.956,3.188,spatial,1,1,2
+gaussian,30.514,3.142,spatial,3,2,5
+he,15.595,2.152,histogram,6,6,12
+clahe,21.868,2.696,histogram,5,4,9
+butterworth,26.242,2.947,frequency,4,3,7
+gaussian_hpf,32.897,2.614,frequency,2,5,7

@@ -3,8 +3,8 @@
   "phase1_table": [
     {
       "algorithm": "bilateral",
-      "psnr": 35.865,
-      "cnr": 3.128,
+      "psnr": 35.956,
+      "cnr": 3.188,
       "category": "spatial",
       "rank_psnr": 1,
       "rank_cnr": 1,
@@ -12,8 +12,8 @@
     },
     {
       "algorithm": "gaussian",
-      "psnr": 30.325,
-      "cnr": 3.091,
+      "psnr": 30.514,
+      "cnr": 3.142,
       "category": "spatial",
       "rank_psnr": 3,
       "rank_cnr": 2,
@@ -21,8 +21,8 @@
     },
     {
       "algorithm": "he",
-      "psnr": 15.683,
-      "cnr": 2.156,
+      "psnr": 15.595,
+      "cnr": 2.152,
       "category": "histogram",
       "rank_psnr": 6,
       "rank_cnr": 6,
@@ -30,8 +30,8 @@
     },
     {
       "algorithm": "clahe",
-      "psnr": 21.744,
-      "cnr": 2.694,
+      "psnr": 21.868,
+      "cnr": 2.696,
       "category": "histogram",
       "rank_psnr": 5,
       "rank_cnr": 4,
@@ -39,8 +39,8 @@
     },
     {
       "algorithm": "butterworth",
-      "psnr": 26.115,
-      "cnr": 2.908,
+      "psnr": 26.242,
+      "cnr": 2.947,
       "category": "frequency",
       "rank_psnr": 4,
       "rank_cnr": 3,
@@ -48,15 +48,15 @@
     },
     {
       "algorithm": "gaussian_hpf",
-      "psnr": 32.813,
-      "cnr": 2.574,
+      "psnr": 32.897,
+      "cnr": 2.614,
       "category": "frequency",
       "rank_psnr": 2,
       "rank_cnr": 5,
       "rank_sum": 7
     }
   ],
-  "phase1_original_cnr": 2.8678902111914817,
+  "phase1_original_cnr": 2.9165598871887393,
   "phase2_settings": {
     "log": {
       "sigma": 5,
@@ -94,13 +94,6 @@
       "iou_log": 0.7204,
       "dice_split_merge": 0.7612,
       "iou_split_merge": 0.6316
-    },
-    {
-      "split": "all 50",
-      "dice_log": 0.8025,
-      "iou_log": 0.6948,
-      "dice_split_merge": 0.7212,
-      "iou_split_merge": 0.5945
     }
   ],
   "phase3": {
