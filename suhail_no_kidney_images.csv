@@ -1,0 +1,16 @@
+image_id,case,slice_z,split,position,kidney,tumor
+case_00027_z541,27,541,train,above_20mm,0,0
+case_00027_z571,27,571,train,above_35mm,0,0
+case_00027_z161,27,161,train,below_40mm,0,0
+case_00034_z083,34,83,train,above_20mm,0,0
+case_00034_z086,34,86,train,above_35mm,0,0
+case_00034_z047,34,47,train,below_40mm,0,0
+case_00044_z079,44,79,train,above_20mm,0,0
+case_00044_z082,44,82,train,above_35mm,0,0
+case_00044_z041,44,41,train,below_40mm,0,0
+case_00052_z618,52,618,train,above_20mm,0,0
+case_00052_z648,52,648,train,above_35mm,0,0
+case_00052_z244,52,244,train,below_40mm,0,0
+case_00035_z073,35,73,test,above_20mm,0,0
+case_00035_z076,35,76,test,above_35mm,0,0
+case_00035_z034,35,34,test,below_40mm,0,0

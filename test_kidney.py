@@ -70,5 +70,17 @@ def test_shared_phase3_columns():
     one[:, :256] = kidneys[:, :256]
     assert abs(row["area"] - p3.make_row(3, 86, img, one, 1, 0)["area"]) < 1e-6
     assert p3.extract(img, np.zeros_like(kidneys)) == [0.0] * 30
-    zeros = p3.zero_rows()
-    assert 10 <= len(zeros) <= 20 and all(z["has_kidney"] == 0 and z["area"] == 0 for z in zeros)
+
+
+def test_no_kidney_images():
+    """15 real no-kidney slices (12 train / 3 test), from cases no group member uses for kidney images."""
+    import pandas as pd
+    from pathlib import Path
+    root = Path(__file__).resolve().parent / "dataset"
+    nk = pd.read_csv(root / "no_kidney" / "labels.csv")
+    assert len(nk) == 15 and (nk["split"] == "train").sum() == 12 and (nk["kidney"] == 0).all()
+    assert all((root / "no_kidney" / r.split / "images" / f"{r.image_id}.png").exists() for r in nk.itertuples())
+    kidney_cases = {int(i[5:10]) for i in pd.read_csv(root / "labels.csv")["image_id"]}
+    assert not set(nk["case"]) & kidney_cases                       # never the same patient as a kidney image
+    for case in set(nk["case"]):                                     # one patient is all-train or all-test
+        assert nk[nk["case"] == case]["split"].nunique() == 1

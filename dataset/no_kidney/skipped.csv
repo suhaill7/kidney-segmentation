@@ -1,0 +1,3 @@
+case,split,reason
+49,train,slice z477 (above_35mm) is mostly lung
+51,train,scan too short above/below the kidneys

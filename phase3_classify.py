@@ -53,7 +53,6 @@ FEATURES = SHAPE_COLUMNS + GLCM_COLUMNS + STAT_COLUMNS          # 30 numbers, us
 EXTRA_COLUMNS = ["split", "image_id"]                            # added by us, at the end only
 COLUMNS = ID_COLUMNS + LABEL_COLUMNS + FEATURES + EXTRA_COLUMNS
 
-N_ZERO_ROWS = {"train": 12, "test": 3}       # all-zero rows = images without a kidney (lecturer)
 PARAM_GRID = {"svc__C": [0.1, 1, 10, 100], "svc__gamma": ["scale", 0.01, 0.1, 1]}
 
 
@@ -138,23 +137,11 @@ def extract(grey, predicted_mask):
     return [values[c] for c in FEATURES]
 
 
-def zero_rows():
-    """All-zero records for images without a kidney (has_kidney = 0, has_tumor = 0).
-    They are not real slices, so case and slice are set to -1."""
-    rows = []
-    for split, n in N_ZERO_ROWS.items():
-        for i in range(n):
-            row = make_row(-1, -1, np.zeros((2, 2), np.uint8), np.zeros((2, 2), bool), 0, 0,
-                           split=split, image_id=f"no_kidney_{split}_{i + 1:02d}")
-            rows.append(row)
-    return rows
-
-
 # ---------------------------------------------------------------- classifier
 def train_and_test(table, target):
     """SVM on the training rows (columns read by name), tuned by grouped 5-fold CV, tested once."""
     train, test = table[table["split"] == "train"], table[table["split"] == "test"]
-    groups = np.where(train["case"] >= 0, train["case"], -1000 - np.arange(len(train)))  # each zero row on its own
+    groups = train["case"].values           # same patient never in both the CV training and validation fold
     search = GridSearchCV(make_pipeline(StandardScaler(), SVC(kernel="rbf", class_weight="balanced")),
                           PARAM_GRID, cv=GroupKFold(n_splits=5), scoring="accuracy")
     search.fit(train[FEATURES].values, train[target].values, groups=groups)
@@ -205,7 +192,7 @@ def compare_classifiers(table, target):
     Features are standardised (scaler fitted on training rows only, inside the pipeline).
     cv_accuracy = 5-fold GroupKFold on training rows (same patient never in train and validation)."""
     train, test = table[table["split"] == "train"], table[table["split"] == "test"]
-    groups = np.where(train["case"] >= 0, train["case"], -1000 - np.arange(len(train)))
+    groups = train["case"].values
     X_tr, y_tr, X_te, y_te = train[FEATURES].values, train[target].values, test[FEATURES].values, test[target].values
     out = []
     for name, clf in lab_classifiers().items():

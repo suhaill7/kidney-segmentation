@@ -99,20 +99,20 @@
   "phase3": {
     "has_kidney": {
       "target": "has_kidney",
-      "accuracy": 1.0,
+      "accuracy": 0.9230769230769231,
       "recall": 1.0,
-      "specificity": 1.0,
-      "precision": 1.0,
-      "f1": 1.0,
-      "cv_accuracy": 1.0,
+      "specificity": 0.6666666666666666,
+      "precision": 0.9090909090909091,
+      "f1": 0.9523809523809523,
+      "cv_accuracy": 0.9454545454545455,
       "best_params": {
-        "C": 0.1,
+        "C": 1,
         "gamma": "scale"
       },
       "confusion_matrix": [
         [
-          3,
-          0
+          2,
+          1
         ],
         [
           0,
@@ -129,7 +129,7 @@
       "specificity": 1.0,
       "precision": 0.0,
       "f1": 0.0,
-      "cv_accuracy": 0.7763636363636364,
+      "cv_accuracy": 0.7818181818181819,
       "best_params": {
         "C": 1,
         "gamma": 1
