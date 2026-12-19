@@ -2,7 +2,7 @@ numpy
 scipy
 scikit-image
 opencv-python
-scikit-learn
+scikit-learn==1.9.1
 matplotlib
 nibabel
 pandas
